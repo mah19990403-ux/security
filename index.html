@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SECURITY</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 25px;
+      background: #080808;
+      color: white;
+      font-family: Tahoma, sans-serif;
+    }
+    header {
+      text-align: center;
+      color: #d4af37;
+      padding: 25px;
+      border-bottom: 1px solid #70591c;
+    }
+    h1 { letter-spacing: 3px; }
+    .dashboard {
+      max-width: 900px;
+      margin: 35px auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: #171717;
+      border: 1px solid #725b22;
+      border-radius: 15px;
+      padding: 25px;
+      text-align: center;
+    }
+    .value {
+      color: #d4af37;
+      font-size: 24px;
+      margin: 20px;
+    }
+    button {
+      background: #d4af37;
+      color: black;
+      border: 0;
+      border-radius: 9px;
+      padding: 14px 25px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    #connection { color: orange; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SECURITY</h1>
+    <p>SMART SECURITY SYSTEM</p>
+  </header>
+
+  <main class="dashboard">
+    <section class="card">
+      <h3>وضعیت اتصال</h3>
+      <div class="value" id="connection">در حال اتصال...</div>
+    </section>
+
+    <section class="card">
+      <h3>وضعیت سیستم</h3>
+      <div class="value" id="alarm">غیرفعال</div>
+      <button onclick="setAlarm(true)">فعال‌سازی</button>
+      <button onclick="setAlarm(false)">غیرفعال‌سازی</button>
+    </section>
+
+    <section class="card">
+      <h3>سنسور حرکتی</h3>
+      <div class="value" id="motion">بدون داده</div>
+    </section>
+  </main>
+
+  <script>
+    const connection = document.getElementById("connection");
+    const alarm = document.getElementById("alarm");
+    const motion = document.getElementById("motion");
+
+    const ws = new 
+    WebSocket(`ws://${location.host}`);
+
+    ws.onopen = () => {
+      connection.textContent = "متصل";
+    };
+
+    ws.onclose = () => {
+      connection.textContent = "قطع";
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === "alarm") {
+          alarm.textContent = data.active ? "فعال" : "غیرفعال";
+        }
+        if (data.type === "motion") {
+          motion.textContent = data.detected ? "حرکت تشخیص داده شد" : "بدون حرکت";
+        }
+      } catch (error) {
+        console.log(error);
+      }
+    };
+
+    function setAlarm(active) {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: "alarm",
+          active: active
+        }));
+      }
+      alarm.textContent = active ? "فعال" : "غیرفعال";
+    }
+  </script>
+</body>
+</html>
