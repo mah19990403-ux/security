@@ -89,8 +89,13 @@
       connection.textContent = "متصل";
     };
 
-    ws.onclose = () => {
-      connection.textContent = "قطع";
+    ws.onerror = (error) => {
+      connection.textContent = "خطا در اتصال";
+      console.log("WebSocket Error:", error);
+    };
+
+   ws.onclose = () => {
+      connection.textContent = "قطع اتصال";
     };
 
     ws.onmessage = (event) => {
