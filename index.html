@@ -100,7 +100,7 @@
           alarm.textContent = data.active ? "فعال" : "غیرفعال";
         }
         if (data.type === "motion") {
-          motion.textContent = data.detected ? "حرکت تشخیص داده شد" : "بدون حرکت";
+         motion.textContent = data.active ? "حرکت تشخیص داده شد" : "بدون حرکت";
         }
       } catch (error) {
         console.log(error);
