@@ -49,7 +49,6 @@ wss.on("connection", (ws) => {
   });
 });
 
-server.listen(3000, "0.0.0.0", () => {
+server.listen(process.env.PORT || 3000, "0.0.0.0", () => {
   console.log("SECURITY SERVER RUNNING");
-  console.log("http://localhost:3000");
 });
