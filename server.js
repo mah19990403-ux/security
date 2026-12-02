@@ -6,6 +6,25 @@ const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 
+app.use(express.json());
+
+app.post("/api/motion", (req, res) => {
+  const motion = req.body.motion;
+
+  const message = JSON.stringify({
+    type: "motion",
+    active: motion
+  });
+
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(message);
+    }
+  });
+
+  console.log("Motion:", motion);
+  res.json({ success: true });
+});
 app.use(express.static(__dirname));
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/index.html");
