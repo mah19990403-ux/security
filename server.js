@@ -8,8 +8,23 @@ const wss = new WebSocket.Server({ server });
 
 app.use(express.json());
 
+// Serve dashboard
+app.use(express.static(__dirname));
+
+app.get("/", (req, res) => {
+  res.sendFile(__dirname + "/index.html");
+});
+
+// Send motion data from ESP32 to dashboard
 app.post("/api/motion", (req, res) => {
   const motion = req.body.motion;
+
+  if (typeof motion !== "boolean") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid motion value"
+    });
+  }
 
   const message = JSON.stringify({
     type: "motion",
@@ -23,19 +38,17 @@ app.post("/api/motion", (req, res) => {
   });
 
   console.log("Motion:", motion);
+
   res.json({ success: true });
 });
-app.use(express.static(__dirname));
-app.get("/", (req, res) => {
-  res.sendFile(__dirname + "/index.html");
-});
 
+// WebSocket connection
 wss.on("connection", (ws) => {
-  console.log("SECURITY: Device Connected");
+  console.log("Dashboard Connected");
 
   ws.send(JSON.stringify({
     type: "welcome",
-    message: "Welcome to Security"
+    message: "Welcome to NAVA SECURITY"
   }));
 
   ws.on("message", (message) => {
@@ -47,8 +60,17 @@ wss.on("connection", (ws) => {
       }
     });
   });
+
+  ws.on("close", () => {
+    console.log("Dashboard Disconnected");
+  });
+
+  ws.on("error", (error) => {
+    console.log("WebSocket Error:", error.message);
+  });
 });
 
+// Start server
 server.listen(process.env.PORT || 3000, "0.0.0.0", () => {
-  console.log("SECURITY SERVER RUNNING");
+  console.log("NAVA SECURITY SERVER RUNNING");
 });
