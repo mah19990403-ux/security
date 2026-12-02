@@ -82,7 +82,7 @@
     const alarm = document.getElementById("alarm");
     const motion = document.getElementById("motion");
 
-    const ws = new 
+    const ws = new WebSocket(${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host});
     WebSocket(`ws://${location.host}`);
 
     ws.onopen = () => {
