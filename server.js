@@ -48,7 +48,7 @@ wss.on("connection", (ws) => {
 
   ws.send(JSON.stringify({
     type: "welcome",
-    message: "Welcome to NAVA SECURITY"
+    message: "Welcome to SECURITY"
   }));
 
   ws.on("message", (message) => {
@@ -72,5 +72,5 @@ wss.on("connection", (ws) => {
 
 // Start server
 server.listen(process.env.PORT || 3000, "0.0.0.0", () => {
-  console.log("NAVA SECURITY SERVER RUNNING");
+  console.log("SECURITY SERVER RUNNING");
 });
