@@ -6,9 +6,7 @@
   <title>SECURITY</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -25,9 +23,7 @@
       border-bottom: 1px solid #70591c;
     }
 
-    h1 {
-      letter-spacing: 3px;
-    }
+    h1 { letter-spacing: 3px; }
 
     .dashboard {
       max-width: 900px;
@@ -62,13 +58,9 @@
       margin: 5px;
     }
 
-    #connection {
-      color: orange;
-    }
+    #connection { color: orange; }
 
-    .history-card {
-      grid-column: 1 / -1;
-    }
+    .history-card { grid-column: 1 / -1; }
 
     #history {
       text-align: right;
@@ -84,14 +76,12 @@
 </head>
 
 <body>
-
   <header>
     <h1>SECURITY</h1>
     <p>SMART SECURITY SYSTEM</p>
   </header>
 
   <main class="dashboard">
-
     <section class="card">
       <h3>وضعیت اتصال</h3>
       <div class="value" id="connection">در حال اتصال...</div>
@@ -100,7 +90,6 @@
     <section class="card">
       <h3>وضعیت سیستم</h3>
       <div class="value" id="alarm">غیرفعال</div>
-
       <button onclick="setAlarm(true)">فعال‌سازی</button>
       <button onclick="setAlarm(false)">غیرفعال‌سازی</button>
     </section>
@@ -116,7 +105,6 @@
         <li>در حال دریافت اطلاعات...</li>
       </ul>
     </section>
-
   </main>
 
   <script>
@@ -125,9 +113,8 @@
     const motion = document.getElementById("motion");
     const historyList = document.getElementById("history");
 
-    // WebSocket connection
     const ws = new WebSocket(
-    `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}`
+      `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}`
     );
 
     ws.onopen = () => {
@@ -168,7 +155,6 @@
 
           loadHistory();
         }
-
       } catch (error) {
         console.log("Message Error:", error);
       }
@@ -186,7 +172,7 @@
         alert("اتصال به سرور برقرار نیست");
       }
     }
-   // Load event history
+
     async function loadHistory() {
       try {
         const response = await fetch("/api/history");
@@ -196,7 +182,6 @@
         }
 
         const events = await response.json();
-
         historyList.replaceChildren();
 
         if (events.length === 0) {
@@ -208,20 +193,16 @@
 
         events.forEach((event) => {
           const item = document.createElement("li");
-          item.textContent = ${event.time} - ${event.message};
+          item.textContent = `${event.time} - ${event.message}`;
           historyList.appendChild(item);
         });
-
       } catch (error) {
         console.log("History Error:", error);
         historyList.textContent = "خطا در دریافت تاریخچه";
       }
     }
 
-    // Refresh history periodically
     setInterval(loadHistory, 5000);
-
   </script>
-
 </body>
-</html> 
+</html>
