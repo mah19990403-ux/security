@@ -103,10 +103,9 @@
     const motion = document.getElementById("motion");
 
     // WebSocket connection
-    const ws = new WebSocket(
-      ${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}
-    );
-
+   const ws = new WebSocket(
+  `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}`
+);
     ws.onopen = () => {
       connection.textContent = "متصل";
       connection.style.color = "#00ff00";
