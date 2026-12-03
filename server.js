@@ -63,7 +63,7 @@ function updateMotion(motion) {
 // MQTT connection
 if (MQTT_USERNAME && MQTT_PASSWORD) {
   mqttClient = mqtt.connect(
-    mqtts://${MQTT_HOST}:8883,
+    `mqtts://${MQTT_HOST}:8883`,
     {
       username: MQTT_USERNAME,
       password: MQTT_PASSWORD,
