@@ -8,13 +8,26 @@ const wss = new WebSocket.Server({ server });
 
 let lastMotion = null;
 let lastAlarm = false;
+let eventHistory = [];
+function addEvent(type, message) {
+  eventHistory.unshift({
+    type: type,
+    message: message,
+    time: new Date().toLocaleString()
+  });
 
+  if (eventHistory.length > 100) {
+    eventHistory.pop();
+  }
+}
 app.use(express.json());
 
 app.get("/api/alarm", (req, res) => {
   res.json({ active: lastAlarm });
 });
-
+app.get("/api/history", (req, res) => {
+  res.json(eventHistory);
+});
 app.use(express.static(__dirname));
 
 app.get("/", (req, res) => {
@@ -33,7 +46,10 @@ app.post("/api/motion", (req, res) => {
   }
 
   lastMotion = motion;
-
+  addEvent(
+  "motion",
+  motion ? "Motion Detected" : "Motion Cleared"
+);
   const message = JSON.stringify({
     type: "motion",
     active: motion
@@ -74,9 +90,20 @@ wss.on("connection", (ws) => {
 
       if (data.type === "alarm" &&
           typeof data.active === "boolean") {
+ 
+      if (data.active !== lastAlarm) {
         lastAlarm = data.active;
-        console.log("Alarm:", lastAlarm);
-      }
+
+        addEvent(
+         "alarm",
+        data.active
+         ? "Manual Alarm Activated"
+         : "Manual Alarm Deactivated"
+     );
+    }
+
+  console.log("Alarm:", lastAlarm);
+}
     } catch (error) {
       console.log("Message Error:", error.message);
     }
