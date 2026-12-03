@@ -65,6 +65,21 @@
     #connection {
       color: orange;
     }
+
+    .history-card {
+      grid-column: 1 / -1;
+    }
+
+    #history {
+      text-align: right;
+      line-height: 2;
+      padding-right: 20px;
+    }
+
+    #history li {
+      border-bottom: 1px solid #444;
+      padding: 8px;
+    }
   </style>
 </head>
 
@@ -95,21 +110,31 @@
       <div class="value" id="motion">بدون داده</div>
     </section>
 
+    <section class="card history-card">
+      <h3>تاریخچه رویدادها</h3>
+      <ul id="history">
+        <li>در حال دریافت اطلاعات...</li>
+      </ul>
+    </section>
+
   </main>
 
   <script>
     const connection = document.getElementById("connection");
     const alarm = document.getElementById("alarm");
     const motion = document.getElementById("motion");
+    const historyList = document.getElementById("history");
 
     // WebSocket connection
-   const ws = new WebSocket(
-  `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}`
-);
+    const ws = new WebSocket(
+    `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}`
+    );
+
     ws.onopen = () => {
       connection.textContent = "متصل";
       connection.style.color = "#00ff00";
       console.log("WebSocket Connected");
+      loadHistory();
     };
 
     ws.onerror = (error) => {
@@ -121,7 +146,6 @@
     ws.onclose = () => {
       connection.textContent = "قطع اتصال";
       connection.style.color = "red";
-      console.log("WebSocket Disconnected");
     };
 
     ws.onmessage = (event) => {
@@ -134,12 +158,15 @@
 
         if (data.type === "alarm") {
           alarm.textContent = data.active ? "فعال" : "غیرفعال";
+          loadHistory();
         }
 
         if (data.type === "motion") {
           motion.textContent = data.active
             ? "حرکت تشخیص داده شد"
             : "بدون حرکت";
+
+          loadHistory();
         }
 
       } catch (error) {
@@ -159,7 +186,42 @@
         alert("اتصال به سرور برقرار نیست");
       }
     }
+   // Load event history
+    async function loadHistory() {
+      try {
+        const response = await fetch("/api/history");
+
+        if (!response.ok) {
+          throw new Error("History request failed");
+        }
+
+        const events = await response.json();
+
+        historyList.replaceChildren();
+
+        if (events.length === 0) {
+          const item = document.createElement("li");
+          item.textContent = "هنوز رویدادی ثبت نشده است";
+          historyList.appendChild(item);
+          return;
+        }
+
+        events.forEach((event) => {
+          const item = document.createElement("li");
+          item.textContent = ${event.time} - ${event.message};
+          historyList.appendChild(item);
+        });
+
+      } catch (error) {
+        console.log("History Error:", error);
+        historyList.textContent = "خطا در دریافت تاریخچه";
+      }
+    }
+
+    // Refresh history periodically
+    setInterval(loadHistory, 5000);
+
   </script>
 
 </body>
-</html>
+</html> 
