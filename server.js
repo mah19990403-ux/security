@@ -5,31 +5,34 @@ const WebSocket = require("ws");
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
+
 let lastMotion = null;
 let lastAlarm = false;
+
 app.use(express.json());
+
 app.get("/api/alarm", (req, res) => {
-  res.json({
-    active: lastAlarm
-  });
+  res.json({ active: lastAlarm });
 });
-// Serve dashboard
+
 app.use(express.static(__dirname));
 
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/index.html");
 });
 
-// Send motion data from ESP32 to dashboard
+// Receive motion data from ESP32
 app.post("/api/motion", (req, res) => {
   const motion = req.body.motion;
-  lastMotion = motion;
+
   if (typeof motion !== "boolean") {
     return res.status(400).json({
       success: false,
       message: "Invalid motion value"
     });
   }
+
+  lastMotion = motion;
 
   const message = JSON.stringify({
     type: "motion",
@@ -50,37 +53,40 @@ app.post("/api/motion", (req, res) => {
 // WebSocket connection
 wss.on("connection", (ws) => {
   console.log("Dashboard Connected");
+
   if (lastMotion !== null) {
-  ws.send(JSON.stringify({
-    type: "motion",
-    active: lastMotion
-  }));
-}
+    ws.send(JSON.stringify({
+      type: "motion",
+      active: lastMotion
+    }));
+  }
+
   ws.send(JSON.stringify({
     type: "welcome",
     message: "Welcome to SECURITY"
   }));
 
- ws.on("message", (message) => {
-  console.log("Received:", message.toString());
+  ws.on("message", (message) => {
+    console.log("Received:", message.toString());
 
-  try {
-    const data = JSON.parse(message.toString());
+    try {
+      const data = JSON.parse(message.toString());
 
-    if (data.type === "alarm" && typeof data.active === "boolean") {
-      lastAlarm = data.active;
-      console.log("Alarm:", lastAlarm);
+      if (data.type === "alarm" &&
+          typeof data.active === "boolean") {
+        lastAlarm = data.active;
+        console.log("Alarm:", lastAlarm);
+      }
+    } catch (error) {
+      console.log("Message Error:", error.message);
     }
-  } catch (error) {
-    console.log("Message Error:", error.message);
-  }
 
-  wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(message.toString());
-    }
+    wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(message.toString());
+      }
+    });
   });
-});
 
   ws.on("close", () => {
     console.log("Dashboard Disconnected");
@@ -91,6 +97,10 @@ wss.on("connection", (ws) => {
   });
 });
 
+// Start server
+server.listen(process.env.PORT || 3000, "0.0.0.0", () => {
+  console.log("SECURITY SERVER RUNNING");
+});
 // Start server
 server.listen(process.env.PORT || 3000, "0.0.0.0", () => {
   console.log("SECURITY SERVER RUNNING");
