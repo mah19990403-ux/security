@@ -211,10 +211,17 @@ wss.on("connection", (ws) => {
         }
 
         if (mqttClient && mqttClient.connected) {
-          mqttClient.publish(
-            "security/alarm/set",
-            JSON.stringify({ active: lastAlarm })
-          );
+         mqttClient.publish(
+          "security/alarm/set",
+          JSON.stringify({ active: lastAlarm }),
+          (error) => {
+            if (error) {
+              console.log("MQTT Alarm Publish Error:", error.message);
+       } else {
+          console.log("MQTT Alarm Publish:", lastAlarm ? "ON" : "OFF");
+    }
+  }
+);
         }
 
         broadcast({
