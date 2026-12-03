@@ -18,7 +18,7 @@ app.get("/", (req, res) => {
 // Send motion data from ESP32 to dashboard
 app.post("/api/motion", (req, res) => {
   const motion = req.body.motion;
-
+  lastMotion = motion;
   if (typeof motion !== "boolean") {
     return res.status(400).json({
       success: false,
@@ -45,7 +45,12 @@ app.post("/api/motion", (req, res) => {
 // WebSocket connection
 wss.on("connection", (ws) => {
   console.log("Dashboard Connected");
-
+  if (lastMotion !== null) {
+  ws.send(JSON.stringify({
+    type: "motion",
+    active: lastMotion
+  }));
+}
   ws.send(JSON.stringify({
     type: "welcome",
     message: "Welcome to SECURITY"
