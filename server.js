@@ -6,8 +6,13 @@ const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 let lastMotion = null;
+let lastAlarm = false;
 app.use(express.json());
-
+app.get("/api/alarm", (req, res) => {
+  res.json({
+    active: lastAlarm
+  });
+});
 // Serve dashboard
 app.use(express.static(__dirname));
 
@@ -56,15 +61,26 @@ wss.on("connection", (ws) => {
     message: "Welcome to SECURITY"
   }));
 
-  ws.on("message", (message) => {
-    console.log("Received:", message.toString());
+ ws.on("message", (message) => {
+  console.log("Received:", message.toString());
 
-    wss.clients.forEach((client) => {
-      if (client.readyState === WebSocket.OPEN) {
-        client.send(message.toString());
-      }
-    });
+  try {
+    const data = JSON.parse(message.toString());
+
+    if (data.type === "alarm" && typeof data.active === "boolean") {
+      lastAlarm = data.active;
+      console.log("Alarm:", lastAlarm);
+    }
+  } catch (error) {
+    console.log("Message Error:", error.message);
+  }
+
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(message.toString());
+    }
   });
+});
 
   ws.on("close", () => {
     console.log("Dashboard Disconnected");
