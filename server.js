@@ -1,18 +1,31 @@
 const express = require("express");
 const http = require("http");
 const WebSocket = require("ws");
+const mqtt = require("mqtt");
 
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 
+app.use(express.json());
+
 let lastMotion = null;
 let lastAlarm = false;
 let eventHistory = [];
+
+const MQTT_HOST =
+  process.env.MQTT_HOST ||
+  "j0491b0b.ala.us-east-1.emqxsl.com";
+
+const MQTT_USERNAME = process.env.MQTT_USERNAME;
+const MQTT_PASSWORD = process.env.MQTT_PASSWORD;
+
+let mqttClient = null;
+
 function addEvent(type, message) {
   eventHistory.unshift({
-    type: type,
-    message: message,
+    type,
+    message,
     time: new Date().toLocaleString()
   });
 
@@ -20,21 +33,125 @@ function addEvent(type, message) {
     eventHistory.pop();
   }
 }
-app.use(express.json());
 
+function broadcast(data) {
+  const message = JSON.stringify(data);
+
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(message);
+    }
+  });
+}
+
+function updateMotion(motion) {
+  if (motion !== lastMotion) {
+    lastMotion = motion;
+
+    addEvent(
+      "motion",
+      motion ? "Motion Detected" : "Motion Cleared"
+    );
+  }
+
+  broadcast({
+    type: "motion",
+    active: motion
+  });
+}
+
+// MQTT connection
+if (MQTT_USERNAME && MQTT_PASSWORD) {
+  mqttClient = mqtt.connect(
+    mqtts://${MQTT_HOST}:8883,
+    {
+      username: MQTT_USERNAME,
+      password: MQTT_PASSWORD,
+      reconnectPeriod: 5000,
+      connectTimeout: 10000
+    }
+  );
+
+  mqttClient.on("connect", () => {
+    console.log("SECURITY MQTT CONNECTED");
+
+    mqttClient.subscribe(
+      ["security/motion", "security/alarm/state"],
+      (err) => {
+        if (err) {
+          console.log("MQTT Subscribe Error:", err.message);
+        } else {
+          console.log("MQTT SUBSCRIBED");
+        }
+      }
+    );
+  });
+
+  mqttClient.on("message", (topic, message) => {
+    try {
+      const data = JSON.parse(message.toString());
+
+      if (
+        topic === "security/motion" &&
+        typeof data.active === "boolean"
+      ) {
+        updateMotion(data.active);
+        console.log("MQTT Motion:", data.active);
+      }
+
+      if (
+        topic === "security/alarm/state" &&
+        typeof data.active === "boolean"
+      ) {
+        if (data.active !== lastAlarm) {
+          lastAlarm = data.active;
+
+          addEvent(
+            "alarm",
+            lastAlarm
+              ? "Manual Alarm Activated"
+              : "Manual Alarm Deactivated"
+          );
+        }
+
+        broadcast({
+          type: "alarm",
+          active: lastAlarm
+        });
+      }
+    } catch (error) {
+      console.log("MQTT Message Error:", error.message);
+    }
+  });
+
+  mqttClient.on("error", (error) => {
+    console.log("MQTT Error:", error.message);
+  });
+
+  mqttClient.on("reconnect", () => {
+    console.log("MQTT RECONNECTING");
+  });
+
+} else {
+  console.log("MQTT credentials are not configured");
+}
+
+// API routes
 app.get("/api/alarm", (req, res) => {
   res.json({ active: lastAlarm });
 });
+
 app.get("/api/history", (req, res) => {
   res.json(eventHistory);
 });
+
 app.use(express.static(__dirname));
 
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/index.html");
 });
 
-// Receive motion data from ESP32
+// Legacy HTTP motion endpoint
 app.post("/api/motion", (req, res) => {
   const motion = req.body.motion;
 
@@ -45,23 +162,9 @@ app.post("/api/motion", (req, res) => {
     });
   }
 
-  lastMotion = motion;
-  addEvent(
-  "motion",
-  motion ? "Motion Detected" : "Motion Cleared"
-);
-  const message = JSON.stringify({
-    type: "motion",
-    active: motion
-  });
+  updateMotion(motion);
 
-  wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(message);
-    }
-  });
-
-  console.log("Motion:", motion);
+  console.log("HTTP Motion:", motion);
 
   res.json({ success: true });
 });
@@ -78,6 +181,11 @@ wss.on("connection", (ws) => {
   }
 
   ws.send(JSON.stringify({
+    type: "alarm",
+    active: lastAlarm
+  }));
+
+  ws.send(JSON.stringify({
     type: "welcome",
     message: "Welcome to SECURITY"
   }));
@@ -87,32 +195,39 @@ wss.on("connection", (ws) => {
 
     try {
       const data = JSON.parse(message.toString());
+     if (
+        data.type === "alarm" &&
+        typeof data.active === "boolean"
+      ) {
+        if (data.active !== lastAlarm) {
+          lastAlarm = data.active;
 
-      if (data.type === "alarm" &&
-          typeof data.active === "boolean") {
- 
-      if (data.active !== lastAlarm) {
-        lastAlarm = data.active;
+          addEvent(
+            "alarm",
+            lastAlarm
+              ? "Manual Alarm Activated"
+              : "Manual Alarm Deactivated"
+          );
+        }
 
-        addEvent(
-         "alarm",
-        data.active
-         ? "Manual Alarm Activated"
-         : "Manual Alarm Deactivated"
-     );
-    }
+        if (mqttClient && mqttClient.connected) {
+          mqttClient.publish(
+            "security/alarm/set",
+            JSON.stringify({ active: lastAlarm })
+          );
+        }
 
-  console.log("Alarm:", lastAlarm);
-}
+        broadcast({
+          type: "alarm",
+          active: lastAlarm
+        });
+
+        console.log("Alarm:", lastAlarm);
+      }
+
     } catch (error) {
       console.log("Message Error:", error.message);
     }
-
-    wss.clients.forEach((client) => {
-      if (client.readyState === WebSocket.OPEN) {
-        client.send(message.toString());
-      }
-    });
   });
 
   ws.on("close", () => {
@@ -125,10 +240,10 @@ wss.on("connection", (ws) => {
 });
 
 // Start server
-server.listen(process.env.PORT || 3000, "0.0.0.0", () => {
-  console.log("SECURITY SERVER RUNNING");
-});
-// Start server
-server.listen(process.env.PORT || 3000, "0.0.0.0", () => {
-  console.log("SECURITY SERVER RUNNING");
-});
+server.listen(
+  process.env.PORT || 3000,
+  "0.0.0.0",
+  () => {
+    console.log("SECURITY SERVER RUNNING");
+  }
+);
