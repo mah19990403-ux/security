@@ -5,7 +5,7 @@ const WebSocket = require("ws");
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
-
+let lastMotion = null;
 app.use(express.json());
 
 // Serve dashboard
